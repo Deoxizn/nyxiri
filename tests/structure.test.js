@@ -746,6 +746,22 @@ test("the settings window has a Calendar tab for the clock's calendars", () => {
   assert.match(settings, /calendarsWrite\.command = \["python3", popup\.calendarsScript, "--file", popup\.calendarsPath, JSON\.stringify\(list\)\]/)
   assert.match(settings, /popup\.calendars = popup\.calendarsBeforeSave/)
   assert.match(settings, /scripts\/write-calendars\.py/)
+  // Colour picker: a calendar's colour is picked in the tab, not by
+  // editing calendars.json. The dot opens a swatch strip for that
+  // row, the add form has the same swatches plus a custom hex field,
+  // and both save through setCalendarColor / the new entry colour.
+  // The clock already reads the colour for its dots, so no clock
+  // change is needed: a missing colour still falls back to blue.
+  assert.match(settings, /readonly property var calendarColors:/)
+  assert.match(settings, /property string newCalColor: "#4285f4"/)
+  assert.match(settings, /function setCalendarColor\(index, color\)/)
+  assert.match(settings, /color: popup\.newCalColor, enabled: true/)
+  assert.match(settings, /onClicked: calRow\.showColors = !calRow\.showColors/)
+  assert.match(settings, /onClicked: popup\.setCalendarColor\(calRow\.index, modelData\)/)
+  assert.match(settings, /onClicked: popup\.newCalColor = modelData/)
+  assert.match(settings, /color: String\(calRow\.modelData\.color \|\| "#4285f4"\)/)
+  assert.match(script, /HEX_COLOR = re\.compile\(r"\^#\[0-9a-fA-F\]\{6\}\$"\)/)
+  assert.match(script, /DEFAULT_COLOR = "#4285f4"/)
   // The helper validates shape and the link scheme, never echoes a
   // value in an error, and writes atomically at 0600.
   assert.match(script, /def normalize_entry/)
