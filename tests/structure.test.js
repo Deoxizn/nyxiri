@@ -368,14 +368,16 @@ test("the all-in-one installer covers the suite, cats optional, wallcraft out", 
   // is not installed here and is not mentioned at all.
   assert.doesNotMatch(install, /add_plugin pizza\.dirty\.wallcraft/)
   assert.doesNotMatch(install, /wallcraft/i)
-  // Non-interactive: --yes skips the gum prompts, so the script is safe
-  // to run off GitHub with bash <(curl ...). Already-installed plugins
-  // are skipped, never removed. Menu goes on the bar before workspaces.
-  assert.match(install, /omarchy plugin add "\$url" --enable --yes/)
+  // Non-interactive: git clone + hexciri plugin enable runs with no
+  // prompts, so the script is safe to run off GitHub with
+  // bash <(curl ...). Already-installed plugins are skipped, never
+  // removed. Menu goes on the bar before workspaces.
+  assert.match(install, /git clone --branch nyx -- "\$url" "\$PLUGINS_DIR\/\$id"/)
+  assert.match(install, /hexciri plugin enable "\$id"/)
   assert.match(install, /already installed, skipping/)
-  assert.match(install, /omarchy bar use pizza\.dirty\.nyxiri/)
+  assert.match(install, /hexciri bar use pizza\.dirty\.nyxiri/)
   assert.ok(install.indexOf('put pizza.dirty.nyxiri-menu left') < install.indexOf('put pizza.dirty.nyxiri-workspaces left'))
-  assert.match(install, /omarchy restart shell/)
+  assert.match(install, /hexciri restart shell/)
 })
 
 test("the README lists the installer and every plugin in the suite", () => {
@@ -462,8 +464,8 @@ test("the installer fixes stale installed manifest ids and restarts before the b
   assert.doesNotMatch(install, /local old="\$1" new="\$2" manifest=/)
   // The shell only learns the new ids by rescanning, so the restart
   // happens before the bar use and the puts, not after.
-  assert.ok(install.indexOf("omarchy restart shell") < install.indexOf("omarchy bar use pizza.dirty.nyxiri"))
-  assert.doesNotMatch(install, /put pizza\.dirty\.bongocat center\n\nomarchy restart shell/)
+  assert.ok(install.indexOf("hexciri restart shell") < install.indexOf("hexciri bar use pizza.dirty.nyxiri"))
+  assert.doesNotMatch(install, /put pizza\.dirty\.bongocat center\n\nhexciri restart shell/)
 })
 
 test("the monitors tab shows the short app id, not the full plugin id", () => {
@@ -757,6 +759,22 @@ test("the settings window has a Calendar tab for the clock's calendars", () => {
   assert.match(settings, /calendarsWrite\.command = \["python3", popup\.calendarsScript, "--file", popup\.calendarsPath, JSON\.stringify\(list\)\]/)
   assert.match(settings, /popup\.calendars = popup\.calendarsBeforeSave/)
   assert.match(settings, /scripts\/write-calendars\.py/)
+  // Colour picker: a calendar's colour is picked in the tab, not by
+  // editing calendars.json. The dot opens a swatch strip for that
+  // row, the add form has the same swatches plus a custom hex field,
+  // and both save through setCalendarColor / the new entry colour.
+  // The clock already reads the colour for its dots, so no clock
+  // change is needed: a missing colour still falls back to blue.
+  assert.match(settings, /readonly property var calendarColors:/)
+  assert.match(settings, /property string newCalColor: "#4285f4"/)
+  assert.match(settings, /function setCalendarColor\(index, color\)/)
+  assert.match(settings, /color: popup\.newCalColor, enabled: true/)
+  assert.match(settings, /onClicked: calRow\.showColors = !calRow\.showColors/)
+  assert.match(settings, /onClicked: popup\.setCalendarColor\(calRow\.index, modelData\)/)
+  assert.match(settings, /onClicked: popup\.newCalColor = modelData/)
+  assert.match(settings, /color: String\(calRow\.modelData\.color \|\| "#4285f4"\)/)
+  assert.match(script, /HEX_COLOR = re\.compile\(r"\^#\[0-9a-fA-F\]\{6\}\$"\)/)
+  assert.match(script, /DEFAULT_COLOR = "#4285f4"/)
   // The helper validates shape and the link scheme, never echoes a
   // value in an error, and writes atomically at 0600.
   assert.match(script, /def normalize_entry/)

@@ -278,6 +278,11 @@ PanelWindow {
   property string calendarsStatus: ""
   property string calendarsWriteOutput: ""
   property bool newCalShowLink: false
+  property string newCalColor: "#4285f4"
+  // Google-Calendar-style palette for the calendar colour picker.
+  // The clock's fallback for a calendar without a colour is the
+  // same blue, so the first swatch is the default.
+  readonly property var calendarColors: ["#4285f4", "#34a853", "#fbbc05", "#ea4335", "#a142f4", "#ff6d01", "#00acc1", "#d81b60"]
 
   function loadCalendars() {
     try {
@@ -308,7 +313,7 @@ PanelWindow {
     var account = String(newAccountField.text || "").trim() || "Personal"
     if (name === "") { popup.calendarsStatus = "Give the calendar a name."; return }
     if (link === "") { popup.calendarsStatus = "Paste a link or a local file path."; return }
-    var entry = { account: account, name: name, color: "#4285f4", enabled: true }
+    var entry = { account: account, name: name, color: popup.newCalColor, enabled: true }
     if (link.indexOf("http://") === 0) {
       popup.calendarsStatus = "Use https:// — the clock refuses plain http links."
       return
@@ -322,6 +327,7 @@ PanelWindow {
     newAccountField.text = ""
     newLinkField.text = ""
     popup.newCalShowLink = false
+    popup.newCalColor = "#4285f4"
   }
 
   function removeCalendar(index) {
@@ -337,6 +343,20 @@ PanelWindow {
     var entry = {}
     for (var k in list[index]) entry[k] = list[index][k]
     entry.enabled = enabled
+    list[index] = entry
+    popup.saveCalendars(list)
+  }
+
+  // Colour for one calendar, from the row's picker. An invalid hex
+  // never reaches the file: the helper would silently rewrite it to
+  // the blue default, so reject it here with a message instead.
+  function setCalendarColor(index, color) {
+    if (!Nyxiri.isHexColor(color)) { popup.calendarsStatus = "Use a #rrggbb colour."; return }
+    var list = popup.calendars.slice()
+    if (index < 0 || index >= list.length) return
+    var entry = {}
+    for (var k in list[index]) entry[k] = list[index][k]
+    entry.color = String(color).trim()
     list[index] = entry
     popup.saveCalendars(list)
   }
@@ -1618,7 +1638,7 @@ PanelWindow {
 
               Text {
                 width: body.width
-                text: "The clock's calendars. Add an iCal / .ics link or a local .ics file — no need to edit calendars.json by hand."
+                text: "The clock's calendars. Add an iCal / .ics link or a local .ics file — no need to edit calendars.json by hand. Tap a calendar's colour dot to change its colour."
                 color: Qt.darker(popup.bar.foreground, 1.45)
                 font.family: popup.bar.fontFamily
                 font.pixelSize: Style.font.caption
@@ -1642,6 +1662,7 @@ PanelWindow {
                   required property var modelData
                   required property int index
                   property bool showSecret: false
+                  property bool showColors: false
                   width: body.width
                   spacing: Style.spacing.xxs
 
@@ -1649,18 +1670,32 @@ PanelWindow {
                     width: parent.width
                     spacing: Style.spacing.sm
 
-                    Rectangle {
-                      width: Style.space(12)
-                      height: Style.space(12)
-                      radius: Style.space(6)
-                      color: String(calRow.modelData.color || "#4285f4")
+                    // The colour dot is the picker handle: tap it to
+                    // open the swatches for this calendar. The hit
+                    // area is bigger than the dot itself.
+                    Item {
+                      width: Style.space(24)
+                      height: Style.space(24)
                       anchors.verticalCenter: parent.verticalCenter
+
+                      Rectangle {
+                        width: Style.space(12)
+                        height: Style.space(12)
+                        radius: Style.space(6)
+                        color: String(calRow.modelData.color || "#4285f4")
+                        anchors.centerIn: parent
+                      }
+
+                      MouseArea {
+                        anchors.fill: parent
+                        onClicked: calRow.showColors = !calRow.showColors
+                      }
                     }
 
                     BodyText {
                       text: String(calRow.modelData.name || "Calendar")
                       font.bold: true
-                      width: parent.width - Style.space(12) - enabledSwitch.width - removeButton.width - parent.spacing * 3
+                      width: parent.width - Style.space(24) - enabledSwitch.width - removeButton.width - parent.spacing * 3
                       elide: Text.ElideRight
                       anchors.verticalCenter: parent.verticalCenter
                     }
@@ -1680,6 +1715,51 @@ PanelWindow {
                       bordered: true
                       foreground: popup.bar.foreground
                       onClicked: popup.removeCalendar(calRow.index)
+                    }
+                  }
+
+                  // Colour picker: swatches save on tap, the hex
+                  // field saves on commit. The clock refetches when
+                  // the file is written, so the dots change at once.
+                  Column {
+                    visible: calRow.showColors
+                    width: parent.width
+                    spacing: Style.spacing.xxs
+
+                    Row {
+                      spacing: Style.spacing.xs
+
+                      Repeater {
+                        model: popup.calendarColors
+
+                        delegate: Rectangle {
+                          required property var modelData
+                          width: Style.space(24)
+                          height: Style.space(24)
+                          radius: Style.space(12)
+                          color: modelData
+                          border.width: String(calRow.modelData.color || "#4285f4") === modelData ? 2 : 0
+                          border.color: popup.bar.foreground
+
+                          MouseArea {
+                            anchors.fill: parent
+                            onClicked: popup.setCalendarColor(calRow.index, modelData)
+                          }
+                        }
+                      }
+                    }
+
+                    FocusField {
+                      width: parent.width
+                      settingText: String(calRow.modelData.color || "#4285f4")
+                      placeholderText: "Custom #rrggbb"
+                      foreground: popup.bar.foreground
+                      font.family: popup.bar.fontFamily
+                      font.pixelSize: Style.font.body
+                      onCommit: function(value) {
+                        if (Nyxiri.isHexColor(value)) popup.setCalendarColor(calRow.index, value)
+                        else popup.calendarsStatus = "Use a #rrggbb colour."
+                      }
                     }
                   }
 
@@ -1788,6 +1868,59 @@ PanelWindow {
                     anchors.fill: parent
                     onClicked: popup.newCalShowLink = !popup.newCalShowLink
                   }
+                }
+              }
+
+              // Colour for the new calendar: the swatches pick one,
+              // the preview dot shows the choice, and the hex field
+              // takes a custom #rrggbb. Nothing picked means the
+              // blue default, same as before.
+              SubLabel { text: "Colour" }
+
+              Row {
+                width: body.width
+                spacing: Style.spacing.xs
+
+                Rectangle {
+                  width: Style.space(24)
+                  height: Style.space(24)
+                  radius: Style.space(12)
+                  color: popup.newCalColor
+                  border.width: 1
+                  border.color: popup.bar.foreground
+                  anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Repeater {
+                  model: popup.calendarColors
+
+                  delegate: Rectangle {
+                    required property var modelData
+                    width: Style.space(24)
+                    height: Style.space(24)
+                    radius: Style.space(12)
+                    color: modelData
+                    border.width: popup.newCalColor === modelData ? 2 : 0
+                    border.color: popup.bar.foreground
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    MouseArea {
+                      anchors.fill: parent
+                      onClicked: popup.newCalColor = modelData
+                    }
+                  }
+                }
+              }
+
+              FocusField {
+                width: body.width
+                placeholderText: "Custom colour #rrggbb (optional)"
+                foreground: popup.bar.foreground
+                font.family: popup.bar.fontFamily
+                font.pixelSize: Style.font.body
+                onCommit: function(value) {
+                  if (Nyxiri.isHexColor(value)) popup.newCalColor = value.trim()
+                  else popup.calendarsStatus = "Use a #rrggbb colour."
                 }
               }
 
