@@ -209,3 +209,22 @@ test("isHexColor accepts 3, 4, 6 and 8 digit colours", () => {
   for (const value of ["#fff", "#ffff", "#ffffff", "#ffffffff"]) assert.equal(Nyxiri.isHexColor(value), true, value)
   for (const value of ["fff", "#ff", "#gggggg", "#fffff"]) assert.equal(Nyxiri.isHexColor(value), false, value)
 })
+
+test("parseShellConfig and menuWidthOf read shell.json menu.width safely", () => {
+  assert.deepEqual(Nyxiri.parseShellConfig('{"menu":{"width":420}}'), { menu: { width: 420 } })
+  assert.deepEqual(Nyxiri.parseShellConfig("broken"), {})
+  assert.deepEqual(Nyxiri.parseShellConfig("[]"), {})
+  assert.equal(Nyxiri.menuWidthOf({ menu: { width: 420 } }), 420)
+  assert.equal(Nyxiri.menuWidthOf({}), 300)
+  assert.equal(Nyxiri.menuWidthOf({ menu: { width: "420" } }), 300)
+  assert.equal(Nyxiri.menuWidthOf({ menu: { width: 200 } }), 300)
+  assert.equal(Nyxiri.menuWidthOf({ menu: { width: 900 } }), 800)
+})
+
+test("normalizeMenuWidth clamps and rounds edits", () => {
+  assert.equal(Nyxiri.normalizeMenuWidth(420), 420)
+  assert.equal(Nyxiri.normalizeMenuWidth("415.6"), 416)
+  assert.equal(Nyxiri.normalizeMenuWidth(100), 300)
+  assert.equal(Nyxiri.normalizeMenuWidth(1000), 800)
+  assert.equal(Nyxiri.normalizeMenuWidth("junk"), 300)
+})

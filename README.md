@@ -92,13 +92,15 @@ Open settings by clicking the bat icon at the far right of the bar, or run:
 hexciri-shell pizza.dirty.nyxiri openSettings
 ```
 
-Settings are saved in `~/.config/hexciri/shell.json` under `bar.nyxiri`.
+Settings are saved in `~/.config/hexciri/shell.json` under `bar.nyxiri`. The
+Menu tab's menu width is stored at top level in `menu.width` and applies to the
+running menu without a shell restart.
 
 The settings window has eight tabs. A tab only shows when its plugin is installed.
 
 - **Bar** — pill shape, colors, and bar background.
 - **Calendar** — add calendar links or local .ics files.
-- **Menu** — menu trigger icon and wordmark.
+- **Menu** — menu trigger icon and wordmark, and menu width (`menu.width` in `shell.json`).
 - **Monitor Bars** — turn a monitor's bar on or off, pick its widgets, pick which bar shows the bat.
 - **Plugins** — turn plugins on or off, add one to the bar, switch bars.
 - **System Updater** — update checks and per-source toggles.

@@ -22,6 +22,9 @@ var SURFACES = ["theme", "clear"]
 var DEFAULT_COLOR = "accent"
 var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 var PROTECTED_KEYS = ["__proto__", "constructor", "prototype"]
+var MENU_WIDTH_DEFAULT = 300
+var MENU_WIDTH_MIN = 300
+var MENU_WIDTH_MAX = 800
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -81,6 +84,29 @@ function numberIn(value, fallback, minimum, maximum) {
   if (number < minimum) return minimum
   if (number > maximum) return maximum
   return number
+}
+
+// Read the user's shell.json for settings outside the bar subtree. Invalid
+// or missing JSON falls back to an empty config so the bar keeps its defaults.
+function parseShellConfig(text) {
+  try {
+    var parsed = JSON.parse(String(text || ""))
+    return isPlainObject(parsed) ? parsed : {}
+  } catch (e) {
+    return {}
+  }
+}
+
+// menu.width in shell.json only widens the menu. Clamp it to the range the
+// settings slider exposes so a stray value cannot make the control unusable.
+function normalizeMenuWidth(value) {
+  return Math.round(numberIn(value, MENU_WIDTH_DEFAULT, MENU_WIDTH_MIN, MENU_WIDTH_MAX))
+}
+
+function menuWidthOf(config) {
+  var menu = isPlainObject(config) && isPlainObject(config.menu) ? config.menu : null
+  if (!menu || typeof menu.width !== "number" || !isFinite(menu.width)) return MENU_WIDTH_DEFAULT
+  return normalizeMenuWidth(menu.width)
 }
 
 function stringIn(value, allowed, fallback) {
@@ -331,6 +357,9 @@ if (typeof module !== "undefined" && module.exports) {
     WIDGET_MODES: WIDGET_MODES,
     BAT_SCOPE_ALL: BAT_SCOPE_ALL,
     SURFACES: SURFACES,
+    MENU_WIDTH_DEFAULT: MENU_WIDTH_DEFAULT,
+    MENU_WIDTH_MIN: MENU_WIDTH_MIN,
+    MENU_WIDTH_MAX: MENU_WIDTH_MAX,
     defaults: defaults,
     normalize: normalize,
     merge: merge,
@@ -343,6 +372,9 @@ if (typeof module !== "undefined" && module.exports) {
     shortWidgetId: shortWidgetId,
     ruleMatches: ruleMatches,
     parseColorsToml: parseColorsToml,
+    parseShellConfig: parseShellConfig,
+    normalizeMenuWidth: normalizeMenuWidth,
+    menuWidthOf: menuWidthOf,
     paletteRoles: paletteRoles,
     resolveColor: resolveColor,
     isHexColor: isHexColor

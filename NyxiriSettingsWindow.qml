@@ -236,6 +236,14 @@ PanelWindow {
     popup.bar.writeMenuSettings(patch)
   }
 
+  function setMenuWidth(value) {
+    popup.bar.writeMenuWidth(value)
+  }
+
+  function resetMenuWidth() {
+    popup.bar.writeMenuWidth(null)
+  }
+
   function workspacesSetting(name, fallback) {
     return popup.bar.nyxiriWorkspacesSetting(name, fallback)
   }
@@ -1293,6 +1301,42 @@ PanelWindow {
                   checked: popup.menuSetting("hoverOpen", true) !== false
                   foreground: popup.bar.foreground
                   onClicked: popup.setMenu({ hoverOpen: !checked })
+                }
+
+                SectionLabel {
+                  visible: popup.bar.nyxiriMenuAvailable
+                  text: "MENU WIDTH"
+                }
+
+                SliderRow {
+                  visible: popup.bar.nyxiriMenuAvailable
+                  label: "Menu width"
+                  value: popup.bar.menuWidth
+                  minimum: Nyxiri.MENU_WIDTH_MIN
+                  maximum: Nyxiri.MENU_WIDTH_MAX
+                  step: 10
+                  integer: true
+                  valueText: popup.bar.menuWidth + "px"
+                  onReleased: function(value) { popup.setMenuWidth(value) }
+                }
+
+                Row {
+                  visible: popup.bar.nyxiriMenuAvailable
+                  width: body.width
+                  spacing: Style.spacing.sm
+
+                  BodyText {
+                    width: parent.width - resetMenuWidthButton.width - parent.spacing
+                    text: "Default " + popup.bar.defaultMenuWidth + "px"
+                  }
+
+                  Button {
+                    id: resetMenuWidthButton
+                    text: "Reset to default"
+                    bordered: true
+                    foreground: popup.bar.foreground
+                    onClicked: popup.resetMenuWidth()
+                  }
                 }
 
                 BodyText {

@@ -144,6 +144,34 @@ Item {
     return entry[name] === undefined || entry[name] === null ? fallback : entry[name]
   }
   readonly property bool nyxiriSystemAvailable: nyxiriSystemEntryKey() !== ""
+  // The shell menu width lives at shell.json menu.width, outside the bar
+  // subtree. The host applies a config write live; the Menu tab reads this
+  // value and writes it through the shell mutator below.
+  property int menuWidth: Nyxiri.MENU_WIDTH_DEFAULT
+  readonly property int defaultMenuWidth: Nyxiri.MENU_WIDTH_DEFAULT
+  function loadShellConfig(raw) {
+    menuWidth = Nyxiri.menuWidthOf(Nyxiri.parseShellConfig(raw))
+  }
+  function writeMenuWidth(value) {
+    if (!shell || typeof shell.mutateShellConfig !== "function") return false
+    var next = null
+    if (value !== null && value !== undefined && String(value).trim() !== "")
+      next = Nyxiri.normalizeMenuWidth(value)
+    shell.mutateShellConfig(function(config) {
+      if (!config || typeof config !== "object") return
+      if (next === null) {
+        if (config.menu && typeof config.menu === "object") {
+          delete config.menu.width
+          if (Object.keys(config.menu).length === 0) delete config.menu
+        }
+        return
+      }
+      if (!config.menu || typeof config.menu !== "object") config.menu = {}
+      config.menu.width = next
+    })
+    menuWidth = next === null ? defaultMenuWidth : next
+    return true
+  }
   // NYXIRI-END nyxiri-config
   // Injected by the host shell. Used for shell-wide actions such as opening
   // settings and persisting inline widget state.
@@ -918,6 +946,22 @@ Item {
     onFileChanged: reload()
   }
   // NYXIRI-END nyxiri-palette
+
+  // NYXIRI-BEGIN nyxiri-menu-width
+  // shell.json holds menu.width outside the bar subtree. Watch the user file
+  // so the Menu tab shows the saved value, including edits made elsewhere.
+  FileView {
+    id: nyxiriShellConfigFile
+
+    path: root.hexciriConfigDir + "/shell.json"
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onLoaded: root.loadShellConfig(text())
+    onLoadFailed: root.loadShellConfig("")
+    onFileChanged: reload()
+  }
+  // NYXIRI-END nyxiri-menu-width
 
   // NYXIRI-BEGIN nyxiri-write
   // Merge a partial Nyxiri config into bar.nyxiri and persist it. The scoped
