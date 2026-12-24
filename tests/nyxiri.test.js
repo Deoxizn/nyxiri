@@ -228,3 +228,24 @@ test("normalizeMenuWidth clamps and rounds edits", () => {
   assert.equal(Nyxiri.normalizeMenuWidth(1000), 800)
   assert.equal(Nyxiri.normalizeMenuWidth("junk"), 300)
 })
+
+test("shellConfigWithMenuWidth edits only menu.width and preserves the rest", () => {
+  const before = JSON.stringify({ version: 1, bar: { id: "pizza.dirty.nyxiri" }, menu: { theme: "x" }, lock: { style: "clock" } }, null, 2) + "\n"
+  const set = Nyxiri.shellConfigWithMenuWidth(before, "420")
+  assert.equal(set.width, 420)
+  const parsed = JSON.parse(set.text)
+  assert.equal(parsed.menu.width, 420)
+  assert.equal(parsed.menu.theme, "x")
+  assert.equal(parsed.bar.id, "pizza.dirty.nyxiri")
+  assert.equal(parsed.lock.style, "clock")
+
+  const reset = Nyxiri.shellConfigWithMenuWidth(set.text, null)
+  assert.equal(reset.width, 300)
+  const resetParsed = JSON.parse(reset.text)
+  assert.deepEqual(resetParsed.menu, { theme: "x" })
+  const removed = Nyxiri.shellConfigWithMenuWidth('{"version":1,"menu":{"width":500}}', null)
+  assert.equal("menu" in JSON.parse(removed.text), false)
+  assert.equal(Nyxiri.shellConfigWithMenuWidth("", 420), null)
+  assert.equal(Nyxiri.shellConfigWithMenuWidth("not json", 420), null)
+  assert.equal(Nyxiri.shellConfigWithMenuWidth("[]", 420), null)
+})

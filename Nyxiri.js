@@ -109,6 +109,37 @@ function menuWidthOf(config) {
   return normalizeMenuWidth(menu.width)
 }
 
+// Return shell.json text with menu.width set to value, or null when the
+// existing file is not a JSON object so a write can never replace it with
+// defaults. A null/empty value removes the override (reset to default).
+function shellConfigWithMenuWidth(text, value) {
+  var raw = String(text || "")
+  if (!raw.trim()) return null
+  var config
+  try {
+    config = JSON.parse(raw)
+  } catch (e) {
+    return null
+  }
+  if (!isPlainObject(config)) return null
+  var next = null
+  if (value !== null && value !== undefined && String(value).trim() !== "")
+    next = normalizeMenuWidth(value)
+  if (next === null) {
+    if (isPlainObject(config.menu)) {
+      delete config.menu.width
+      if (Object.keys(config.menu).length === 0) delete config.menu
+    }
+  } else {
+    if (!isPlainObject(config.menu)) config.menu = {}
+    config.menu.width = next
+  }
+  return {
+    text: JSON.stringify(config, null, 2) + "\n",
+    width: next === null ? MENU_WIDTH_DEFAULT : next
+  }
+}
+
 function stringIn(value, allowed, fallback) {
   var text = String(value === undefined || value === null ? "" : value)
   return allowed.indexOf(text) === -1 ? fallback : text
@@ -375,6 +406,7 @@ if (typeof module !== "undefined" && module.exports) {
     parseShellConfig: parseShellConfig,
     normalizeMenuWidth: normalizeMenuWidth,
     menuWidthOf: menuWidthOf,
+    shellConfigWithMenuWidth: shellConfigWithMenuWidth,
     paletteRoles: paletteRoles,
     resolveColor: resolveColor,
     isHexColor: isHexColor

@@ -145,31 +145,19 @@ Item {
   }
   readonly property bool nyxiriSystemAvailable: nyxiriSystemEntryKey() !== ""
   // The shell menu width lives at shell.json menu.width, outside the bar
-  // subtree. The host applies a config write live; the Menu tab reads this
-  // value and writes it through the shell mutator below.
+  // subtree. PluginShellApi.mutateShellConfig only writes bar.* for bar
+  // plugins, so edit the watched user shell.json directly; the host's own
+  // config watcher picks the change up and reloads the menu live.
   property int menuWidth: Nyxiri.MENU_WIDTH_DEFAULT
   readonly property int defaultMenuWidth: Nyxiri.MENU_WIDTH_DEFAULT
   function loadShellConfig(raw) {
     menuWidth = Nyxiri.menuWidthOf(Nyxiri.parseShellConfig(raw))
   }
   function writeMenuWidth(value) {
-    if (!shell || typeof shell.mutateShellConfig !== "function") return false
-    var next = null
-    if (value !== null && value !== undefined && String(value).trim() !== "")
-      next = Nyxiri.normalizeMenuWidth(value)
-    shell.mutateShellConfig(function(config) {
-      if (!config || typeof config !== "object") return
-      if (next === null) {
-        if (config.menu && typeof config.menu === "object") {
-          delete config.menu.width
-          if (Object.keys(config.menu).length === 0) delete config.menu
-        }
-        return
-      }
-      if (!config.menu || typeof config.menu !== "object") config.menu = {}
-      config.menu.width = next
-    })
-    menuWidth = next === null ? defaultMenuWidth : next
+    var edited = Nyxiri.shellConfigWithMenuWidth(nyxiriShellConfigFile.text(), value)
+    if (!edited) return false
+    nyxiriShellConfigFile.setText(edited.text)
+    menuWidth = edited.width
     return true
   }
   // NYXIRI-END nyxiri-config
@@ -956,6 +944,7 @@ Item {
     path: root.hexciriConfigDir + "/shell.json"
     blockLoading: true
     watchChanges: true
+    atomicWrites: true
     printErrors: false
     onLoaded: root.loadShellConfig(text())
     onLoadFailed: root.loadShellConfig("")
