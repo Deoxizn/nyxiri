@@ -2719,7 +2719,12 @@ Item {
     // dark wallpaper. Clear surface (or a transparent bar) keeps the old
     // translucent fill: there is no strip there, and seeing the wallpaper
     // through the pill is the point.
+    // Pre-mixing only changes the result when the pill color differs from the
+    // bar surface: when they are the same (the default "background" color)
+    // the mix is constant and the opacity slider has no visible effect, so
+    // fall back to the translucent fill there.
     readonly property bool solidFill: !root.transparent && !root.nyxiriClearSurface
+      && root.nyxiri.pill.color !== "background"
     readonly property color fillColor: solidFill ? Qt.rgba(
         pillColor.r * fillOpacity + root.background.r * (1 - fillOpacity),
         pillColor.g * fillOpacity + root.background.g * (1 - fillOpacity),
